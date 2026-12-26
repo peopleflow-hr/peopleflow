@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<meta name="pf-build" content="B20261226-0130">
+<meta name="pf-build" content="B20261227-0400">
 <title>Job offer | PeopleFlow</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -74,13 +74,13 @@
   var t = Q.get('t') || '';
   var lang = Q.get('l') === 'en' || Q.get('l') === 'ar' ? Q.get('l') : (/^ar/i.test(navigator.language || '') ? 'ar' : 'en');
   var L = {
-    ar:{ title:'العرض الوظيفي', sw:'English', co:'الشركة', name:'الاسم', job:'الوظيفة', dept:'الإدارة', sal:'المرتب الإجمالي الشهري', start:'ميعاد الاستلام', mgr:'المدير المباشر',
+    ar:{ title:'العرض الوظيفي', sw:'English', co:'الشركة', name:'الاسم', job:'الوظيفة', dept:'الإدارة', sal:'المرتب الإجمالي الشهري', basic:'المرتب الأساسي', start:'ميعاد الاستلام', mgr:'المدير المباشر',
       docs:'آخر ميعاد لتسليم الأوراق', by:'الرد قبل', notes:'تفاصيل إضافية', q:'ردك على العرض', yes:'✅ موافق على العرض', no:'❌ مش موافق', why:'ملاحظات (إجباري لو مش موافق)',
       file:'النسخة الممضية من العرض (PDF — اختياري)', fileHint:'اطبع العرض المرفق في الإيميل وامضيه وارفعه هنا، أو ابعته على الإيميل.', send:'إرسال الرد', loading:'جارِ التحميل…',
       badLink:'الرابط غير صحيح.', expired:'الرابط غير صحيح أو انتهت صلاحيته.', already:'الرد على العرض ده اتسجل قبل كده. شكرًا لك.', doneYes:'✅ شكرًا! اتسجلت موافقتك، وفريق الموارد البشرية هيتواصل معاك بخطوات الاستلام.',
       doneNo:'شكرًا لردك. اتسجل إنك مش موافق على العرض.', pick:'اختار ردك.', reason_required:'اكتب سبب الرفض.', bad_file:'الملف ما اترفعش صح — جرّب تاني.', pdf:'الملف لازم يكون PDF وأقل من 5 ميجا.',
       upFail:'رفع الملف ما نجحش — تقدر تبعت الرد من غير الملف وتبعت النسخة على الإيميل.', error:'حدث خطأ، حاول مرة أخرى.' },
-    en:{ title:'Job offer', sw:'عربي', co:'Company', name:'Name', job:'Job', dept:'Department', sal:'Monthly gross salary', start:'Start date', mgr:'Direct manager',
+    en:{ title:'Job offer', sw:'عربي', co:'Company', name:'Name', job:'Job', dept:'Department', sal:'Monthly gross salary', basic:'Basic salary', start:'Start date', mgr:'Direct manager',
       docs:'Papers due by', by:'Please answer by', notes:'Other details', q:'Your answer', yes:'✅ I accept the offer', no:'❌ I decline', why:'Notes (required if you decline)',
       file:'Signed copy of the offer (PDF — optional)', fileHint:'Print the offer attached to the e-mail, sign it and upload it here, or send it by e-mail.', send:'Send my answer', loading:'Loading…',
       badLink:'Invalid link.', expired:'This link is invalid or has expired.', already:'This offer was already answered. Thank you.', doneYes:'✅ Thank you! Your acceptance is recorded. HR will contact you about your first day.',
@@ -105,11 +105,18 @@
   function show(key, bad){ msg = { key:key, bad:!!bad }; setDir(); app.innerHTML = head() + '<div class="msg' + (bad ? ' err' : '') + '">' + esc(T(key)) + '</div>'; bindLang(); }
   function money(v){ var n = Number(v); return isFinite(n) && n > 0 ? n.toLocaleString('en-GB') : ''; }
   function row(k, v, ltr){ return v ? '<dt>' + esc(T(k)) + '</dt><dd dir="' + (ltr ? 'ltr' : 'auto') + '">' + esc(v) + '</dd>' : ''; }
+  // basic, then each allowance by name, then the total
+  function payRows(o){
+    var cur = o.currency ? ' ' + o.currency : '', al = Array.isArray(o.allowances) ? o.allowances : [];
+    return (money(o.basic) ? row('basic', money(o.basic) + cur, true) : '')
+      + al.map(function(a){ return a && money(a.amount) ? '<dt>' + esc((lang === 'ar' ? a.ar || a.en : a.en || a.ar) || a.code) + '</dt><dd dir="ltr">' + esc(money(a.amount) + cur) + '</dd>' : ''; }).join('')
+      + (money(o.salary) ? row('sal', money(o.salary) + cur, true) : '');
+  }
   function draw(){
     if(msg) return show(msg.key, msg.bad);
     var o = info.offer || {}; setDir();
     app.innerHTML = head()
-      + '<dl>' + row('name', info.name) + row('job', o.jobTitle) + row('dept', o.department) + row('sal', money(o.salary) + (o.currency ? ' ' + o.currency : ''), true)
+      + '<dl>' + row('name', info.name) + row('job', o.jobTitle) + row('dept', o.department) + payRows(o)
       + row('start', o.startDate, true) + row('mgr', o.manager) + row('docs', o.docsDate, true) + row('by', o.replyBy, true) + row('notes', o.notes) + '</dl>'
       + '<h2>' + esc(T('q')) + '</h2><div class="opt"><label><input type="radio" name="ans" value="accept"><span>' + esc(T('yes')) + '</span></label>'
       + '<label><input type="radio" name="ans" value="decline"><span>' + esc(T('no')) + '</span></label></div>'
